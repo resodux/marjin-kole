@@ -1,0 +1,2 @@
+three-mesh-bvh 0.10.0 (npm, sha1 812f91c3326ba6d1214cffdeea8d323823f3911d)
+Yalnizca build/index.module.js kullaniliyor.

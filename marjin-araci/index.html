@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Marjin & Kole</title>
+  <style>
+    :root, [data-theme="dark"] {
+      --bg: #0b0e14; --bar: #10141c; --panel: #121722; --card: #182030; --card-2: #1f2a3d; --line: #263247;
+      --text: #e8ecf3; --muted: #8e99ad; --accent: #3d8bff; --accent-soft: rgba(61,139,255,.14);
+      --ok: #22c07a; --ok-2: #1aa868; --warn: #ff9f1a; --danger: #ff4d4f; --view: #0d1119;
+      --pink: #e58aa0; --shadow: 0 8px 28px rgba(0,0,0,.35);
+    }
+    [data-theme="light"] {
+      --bg: #eef2f7; --bar: #ffffff; --panel: #f7f9fc; --card: #ffffff; --card-2: #eef3fa; --line: #d8e0eb;
+      --text: #162033; --muted: #5d6b82; --accent: #2f7cf6; --accent-soft: rgba(47,124,246,.10);
+      --ok: #17a866; --ok-2: #12925a; --view: #e6ebf2; --shadow: 0 8px 24px rgba(30,45,70,.10);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    [hidden] { display: none !important; }
+    html, body { height: 100%; }
+    body { font-family: "Segoe UI", system-ui, sans-serif; color: var(--text); background: var(--bg); display: grid; grid-template-rows: 56px 46px 1fr 64px; overflow: hidden; }
+    button, .file { font: inherit; font-size: .9rem; padding: 8px 12px; border-radius: 9px; border: 1px solid var(--line); background: var(--card-2); color: var(--text); cursor: pointer; text-align: center; transition: background .15s, border-color .15s, color .15s; white-space: nowrap; }
+    button:hover, .file:hover { border-color: var(--accent); }
+    button:disabled { opacity: .4; cursor: not-allowed; border-color: var(--line); }
+    .file input { display: none; }
+    select { font: inherit; font-size: .9rem; padding: 8px 10px; border-radius: 9px; border: 1px solid var(--line); background: var(--card-2); color: var(--text); }
+    input[type=range] { width: 100%; accent-color: var(--accent); }
+    .row { display: flex; gap: 8px; align-items: center; }
+    .hint { font-size: .84rem; color: var(--muted); line-height: 1.45; }
+    .hint b { color: var(--text); }
+    .val { font-variant-numeric: tabular-nums; font-weight: 600; min-width: 64px; text-align: right; font-size: .88rem; }
+    .lbl { font-size: .82rem; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
+    label.check { display: flex; gap: 8px; align-items: center; font-size: .84rem; color: var(--muted); cursor: pointer; }
+    .primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+    .primary:hover { filter: brightness(1.1); }
+    .go { background: var(--ok); border-color: var(--ok); color: #fff; font-weight: 700; padding: 11px 22px; font-size: .95rem; box-shadow: 0 4px 14px rgba(34,192,122,.3); }
+    .go:hover { background: var(--ok-2); border-color: var(--ok-2); }
+    .ghost { background: transparent; }
+    .small { padding: 6px 10px; font-size: .82rem; }
+
+    .topbar { grid-row: 1; } .stepper { grid-row: 2; } .work { grid-row: 3; } .bottombar { grid-row: 4; }
+    .work.stl { grid-row: 2 / 4; }
+    /* ---- Üst çubuk ---- */
+    .topbar { background: var(--bar); border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 16px; padding: 0 16px; }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 240px; }
+    .brand .logo { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; background: linear-gradient(135deg, #3d8bff, #22c07a); color: #fff; font-size: 1.05rem; }
+    .brand b { font-size: 1rem; letter-spacing: .01em; }
+    .brand .tag { font-size: .66rem; font-weight: 700; padding: 2px 6px; border-radius: 5px; background: var(--accent-soft); color: var(--accent); }
+    .modes { flex: 1; display: flex; justify-content: center; gap: 8px; }
+    .modes button { border-radius: 99px; padding: 6px 16px; background: transparent; color: var(--muted); }
+    .modes button.on { color: var(--ok); border-color: var(--ok); background: rgba(34,192,122,.08); font-weight: 600; }
+    .topright { display: flex; align-items: center; gap: 10px; min-width: 240px; justify-content: flex-end; }
+    .theme { display: flex; border: 1px solid var(--line); border-radius: 99px; overflow: hidden; }
+    .theme button { border: none; border-radius: 0; padding: 5px 12px; background: transparent; color: var(--muted); font-size: .8rem; }
+    .theme button.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+    .pill { font-size: .75rem; color: var(--ok); border: 1px solid rgba(34,192,122,.4); border-radius: 99px; padding: 4px 10px; }
+
+    /* ---- Adımlar ---- */
+    .stepper { background: var(--bar); border-bottom: 1px solid var(--line); display: grid; grid-template-columns: repeat(4, 1fr); padding: 0 16px; gap: 14px; }
+    .step { display: flex; align-items: center; gap: 8px; font-size: .84rem; color: var(--muted); border: none; background: none; border-radius: 0; padding: 0; position: relative; justify-content: flex-start; }
+    .step::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; border-radius: 3px; background: var(--line); }
+    .step .n { width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--muted); display: grid; place-items: center; font-size: .7rem; font-weight: 700; }
+    .step.done { color: var(--text); } .step.done::after { background: var(--ok); } .step.done .n { background: var(--ok); border-color: var(--ok); color: #fff; }
+    .step.cur { color: var(--text); font-weight: 600; } .step.cur::after { background: var(--accent); } .step.cur .n { border-color: var(--accent); color: var(--accent); }
+    .step:hover { border-color: transparent; }
+
+    /* ---- Ana alan ---- */
+    .work { display: grid; grid-template-columns: 1fr 420px; min-height: 0; }
+    .work.stl { grid-template-columns: 1fr; }
+    #view { position: relative; background: var(--view); min-width: 0; min-height: 0; overflow: hidden; }
+    canvas { display: block; }
+    #views { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 2px; background: var(--bar); border: 1px solid var(--line); padding: 4px; border-radius: 10px; box-shadow: var(--shadow); }
+    #views button { padding: 5px 11px; font-size: .82rem; border: none; background: transparent; color: var(--muted); }
+    #views button:hover { background: var(--accent-soft); color: var(--accent); }
+    #views .sep { width: 1px; background: var(--line); margin: 4px 2px; }
+    #help { position: absolute; right: 12px; top: 12px; font-size: .74rem; color: var(--muted); background: var(--bar); border: 1px solid var(--line); padding: 5px 9px; border-radius: 8px; pointer-events: none; }
+    #help b { color: var(--text); font-weight: 600; }
+    #modelTag { position: absolute; left: 12px; bottom: 12px; font-size: .78rem; background: var(--bar); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; max-width: 46%; }
+    #modelTag b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #modelTag span { color: var(--muted); }
+    #drop { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: var(--accent-soft); border: 3px dashed var(--accent); font-size: 1.2rem; color: var(--accent); pointer-events: none; }
+    #empty { position: absolute; inset: 18px; display: grid; place-items: center; border: 2px dashed var(--line); border-radius: 16px; background: var(--panel); }
+    .empty-card { text-align: center; display: flex; flex-direction: column; gap: 10px; align-items: center; max-width: 440px; }
+    .empty-card .up { width: 52px; height: 52px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; font-size: 1.5rem; box-shadow: 0 6px 18px rgba(61,139,255,.35); }
+    .empty-card h3 { font-size: 1.15rem; }
+    .empty-card p { color: var(--muted); font-size: .9rem; line-height: 1.5; }
+    .empty-card p b { color: var(--text); }
+    .fmts { display: flex; gap: 6px; } .fmts span { font-size: .7rem; font-weight: 700; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; }
+    #stlFrame { width: 100%; height: 100%; border: 0; display: block; background: var(--bg); }
+
+    /* ---- Sağ panel ---- */
+    #panel { background: var(--panel); border-left: 1px solid var(--line); overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+    #panel::-webkit-scrollbar { width: 8px; } #panel::-webkit-scrollbar-thumb { background: var(--line); border-radius: 4px; }
+    #panel > section { display: flex; flex-direction: column; gap: 14px; }
+    .ptitle { font-size: 1.15rem; font-weight: 700; }
+    .psub { font-size: .84rem; color: var(--muted); margin-top: -10px; line-height: 1.45; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+    .card h4 { font-size: .74rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+    .card-head { display: flex; align-items: center; gap: 8px; } .card-head h4, .card-head .big { flex: 1; }
+    .big { font-size: 1rem; font-weight: 700; }
+    .badge { font-size: .72rem; padding: 3px 8px; border-radius: 99px; background: var(--card-2); color: var(--muted); white-space: nowrap; }
+    .fdisel { font: inherit; font-weight: 700; padding: 1px 4px; border-radius: 6px; border: 1px solid var(--line); background: var(--card-2); color: var(--text); cursor: pointer; }
+    .badge.ok { background: rgba(34,192,122,.14); color: var(--ok); } .badge.fail { background: rgba(255,159,26,.14); color: var(--warn); } .badge.edit { background: var(--accent-soft); color: var(--accent); }
+    button.icon { padding: 4px 8px; background: transparent; border-color: transparent; }
+    button.icon:hover { border-color: var(--line); }
+    button.ok { background: var(--ok); border-color: var(--ok); color: #fff; font-weight: 600; }
+    button.drawing { background: var(--ok); border-color: var(--ok); color: #fff; }
+    .q { font-size: .9rem; font-weight: 600; }
+    #teethList { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    #teethList:empty { display: none; }
+    .chip { padding: 9px 0; font-size: .9rem; font-weight: 700; border-radius: 9px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; justify-content: center; background: var(--card-2); }
+    .chip .dot { width: 8px; height: 8px; border-radius: 50%; background: #f0b429; }
+    .chip.sel { color: var(--text); border-color: var(--danger); } .chip.sel .dot { background: var(--danger); }
+    .chip.ok { color: var(--text); border-color: var(--ok); } .chip.ok .dot { background: var(--ok); }
+    .chip.fail { color: var(--text); border-color: var(--warn); } .chip.fail .dot { background: var(--warn); }
+    .chip.active { outline: 2px solid var(--accent); outline-offset: 1px; }
+    .chip.dim { opacity: .55; } .chip.dim .dot { background: var(--muted); }
+    .chip-sep { grid-column: 1 / -1; font-size: .72rem; color: var(--muted); margin-top: 6px; }
+    .profiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .profiles .prof.wide { grid-column: 1 / -1; }
+    .prof { text-align: left; padding: 12px; border-radius: 12px; display: flex; flex-direction: column; gap: 6px; background: var(--card); position: relative; white-space: normal; }
+    .prof svg { width: 100%; height: 46px; }
+    .prof b { font-size: .92rem; }
+    .prof small { color: var(--muted); font-size: .76rem; line-height: 1.35; }
+    .prof.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; background: var(--accent-soft); }
+    .prof.on::after { content: '✓'; position: absolute; right: 10px; top: 10px; width: 18px; height: 18px; border-radius: 50%; background: var(--accent); color: #fff; font-size: .7rem; display: grid; place-items: center; }
+    .depth-seg { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; }
+    .depth-seg button { padding: 8px 0; font-size: .8rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .depth-seg button.active, .seg button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .seg { display: flex; gap: 6px; } .seg button { flex: 1; }
+    .tog { display: flex; align-items: center; gap: 12px; padding: 4px 0; }
+    .tog div { flex: 1; } .tog b { font-size: .9rem; display: block; } .tog small { color: var(--muted); font-size: .78rem; }
+    .switch { position: relative; width: 40px; height: 22px; flex-shrink: 0; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .switch span { position: absolute; inset: 0; background: var(--line); border-radius: 99px; transition: .2s; cursor: pointer; }
+    .switch span::before { content: ''; position: absolute; width: 16px; height: 16px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: .2s; }
+    .switch input:checked + span { background: var(--accent); }
+    .switch input:checked + span::before { transform: translateX(18px); }
+    details { border-top: 1px solid var(--line); padding-top: 8px; }
+    summary { cursor: pointer; font-size: .84rem; color: var(--muted); list-style: none; user-select: none; }
+    summary::before { content: '▸ '; } details[open] summary::before { content: '▾ '; }
+    .adv-body { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+    body:not(.expert) .expert-only { display: none !important; }
+    .sumrow { display: flex; justify-content: space-between; font-size: .86rem; padding: 6px 0; border-bottom: 1px solid var(--line); }
+    .sumrow:last-child { border-bottom: 0; } .sumrow span:first-child { color: var(--muted); }
+
+    /* ---- Alt çubuk ---- */
+    .bottombar { background: var(--bar); border-top: 1px solid var(--line); display: flex; align-items: center; gap: 12px; padding: 0 16px; }
+    .stat { flex: 1; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    #status { font-size: .84rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bar { height: 4px; background: var(--line); border-radius: 4px; overflow: hidden; }
+    .bar i { display: block; height: 100%; width: 0; background: var(--ok); border-radius: 4px; transition: width .25s; }
+    .bar.busy i { width: 35% !important; animation: slide 1.1s infinite ease-in-out; }
+    @keyframes slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }
+  </style>
+  <script type="importmap">
+    { "imports": {
+      "three": "./lib/three/build/three.module.js",
+      "three/addons/": "./lib/three/examples/jsm/",
+      "three-mesh-bvh": "./lib/three-mesh-bvh/build/index.module.js"
+    } }
+  </script>
+</head>
+<body class="">
+  <header class="topbar">
+    <div class="brand"><div class="logo">◐</div><b>Marjin &amp; Kole</b><span class="tag">LAB</span></div>
+    <nav class="modes">
+      <button data-mode="auto" class="on" title="Sadece gerekli adımlar; her şey otomatik">✓ Otomatik</button>
+      <button data-mode="expert" title="Tüm ince ayarlar görünür">⌃ Uzman</button>
+      <button data-mode="stl" title="Taramadaki delik ve yırtıkları onar">🔧 STL Tamir</button>
+    </nav>
+    <div class="topright">
+      <div class="theme"><button data-theme-btn="light">☀ Açık</button><button data-theme-btn="dark" class="on">☾ Koyu</button></div>
+      <span class="pill" title="Tüm işlem bu bilgisayarda yapılır">● Çevrimdışı</span>
+    </div>
+  </header>
+
+  <nav class="stepper" id="stepper">
+    <button class="step cur" data-step="1"><span class="n">1</span>Taramayı yükle</button>
+    <button class="step" data-step="2"><span class="n">2</span>Diş seç</button>
+    <button class="step" data-step="3"><span class="n">3</span>Biçim ve derinlik</button>
+    <button class="step" data-step="4"><span class="n">4</span>Kontrol ve kayıt</button>
+  </nav>
+
+  <div class="work" id="work">
+    <main id="view">
+      <div id="views">
+        <button data-view="top" title="Oklüzalden bak">Oklüzal</button>
+        <button data-view="front">Ön</button>
+        <button data-view="back">Arka</button>
+        <button data-view="left">Sol</button>
+        <button data-view="right">Sağ</button>
+        <span class="sep"></span>
+        <button id="undoBtn" title="Geri al (Ctrl+Z)" disabled>↶</button>
+        <button id="redoBtn" title="Yinele (Ctrl+Y)" disabled>↷</button>
+      </div>
+      <div id="modelTag" hidden><b id="modelInfo">—</b><span id="antagTag"></span></div>
+      <div id="help"><b>Sol</b> döndür · <b>Sağ</b> kaydır · <b>Tekerlek</b> yakınlaş · <b>Çift tık</b> merkeze al</div>
+      <div id="empty">
+        <div class="empty-card">
+          <div class="up">↑</div>
+          <h3>Taramayı buraya sürükleyip bırakın</h3>
+          <p><b>Alt ve üst çeneyi birlikte</b> bırakırsan kesik dişler otomatik bulunur. Yanına iş emrini (<b>.dentalProject</b>) de koyarsan diş numaraları kesin olur.</p>
+          <label class="file primary" for="file">⇪ Dosya seç</label>
+          <div class="fmts"><span>STL</span><span>PLY</span><span>OBJ</span><span>3MF</span></div>
+        </div>
+      </div>
+      <div id="drop">Dosyaları bırak</div>
+    </main>
+    <iframe id="stlFrame" hidden title="STL Tamir"></iframe>
+
+    <aside id="panel">
+      <!-- 1 · Yükle -->
+      <section data-panel="1">
+        <div class="ptitle">Taramayı yükleyin</div>
+        <p class="psub">STL, PLY, OBJ ya da 3MF. Renkli PLY en iyi sonucu verir.</p>
+        <div class="card">
+          <div class="row">
+            <label class="file primary" style="flex:2" title="Alt ve üst çeneyi birlikte seçebilirsin">⇪ Tarama aç<input type="file" id="file" accept=".stl,.ply,.obj,.3mf,.dentalProject,.constructionInfo" multiple></label>
+            <button id="sample" style="flex:1" title="Deneme için örnek model">Örnek</button>
+          </div>
+          <p class="hint" id="antagInfo">Alt ve üst çeneyi birlikte seç: kesik dişler otomatik bulunur. İş emrini (.dentalProject) de seçersen diş numaraları kesin olur.</p>
+          <label class="file small" id="antagAdd" hidden>＋ Karşı çeneyi ekle<input type="file" id="antagFile" accept=".stl,.ply,.obj,.3mf"></label>
+          <button id="swapJaw" class="small" hidden>⇄ Diğer çeneye geç</button>
+        </div>
+        <div class="card expert-only">
+          <label class="lbl">Çene (dosya adından otomatik)
+            <select id="jaw"><option value="lower">Alt çene</option><option value="upper">Üst çene</option></select>
+          </label>
+          <button id="redetect" class="small" disabled>↻ Dişleri yeniden tahmin et</button>
+        </div>
+      </section>
+
+      <!-- 2 · Diş seç -->
+      <section data-panel="2" hidden>
+        <div class="ptitle">Hangi dişler açılsın?</div>
+        <p class="psub">Kesik dişler otomatik bulundu. Listeden ya da modelden seç; eksik varsa dişin üstüne tıkla.</p>
+        <div class="card">
+          <div class="card-head"><h4>Kesik dişler</h4><span class="hint" id="candInfo"></span></div>
+          <div id="teethList"></div>
+          <p class="hint" id="teethHint"></p>
+          <div class="row">
+            <button id="selAll" class="small" style="flex:1">Hepsini seç</button>
+            <button id="clearSel" class="small" style="flex:1">Seçimi temizle</button>
+          </div>
+        </div>
+        <div class="card" id="toothBox" hidden>
+          <div class="card-head">
+            <span class="big">Diş <select id="fdiFix" class="fdisel" title="Numara yanlışsa buradan düzelt: diğer dişler de buna göre yeniden numaralanır"></select><span id="activeName" hidden>—</span></span>
+            <span class="badge" id="toothState"></span>
+            <button class="icon" id="focusBtn" title="Dişe yaklaş">⌖</button>
+            <button class="icon" id="deselBtn" title="Bu dişin seçimini kaldır">✕</button>
+          </div>
+          <p class="q">Marjin doğru mu?</p>
+          <div class="row">
+            <button id="confirmBtn" class="ok" style="flex:1">✓ Doğru</button>
+            <button id="editBtn" style="flex:1" disabled>✋ Düzelt</button>
+            <button id="drawBtn" style="flex:1">✎ Yeniden çiz</button>
+          </div>
+          <button id="resetEdit" class="small" hidden>↺ Otomatik çizgiye dön</button>
+          <p class="hint" id="editHint" hidden>Çizgideki <b>beyaz noktaları</b> sürükle: iki yanındaki bölüm dişin kenarını kendisi izler (bu sırada tarama kolesiz görünür). Bitince <b>✓ Bitir</b>: kole yeni çizgiye göre açılır.</p>
+          <p class="hint" id="drawHint" hidden>Marjinin üzerine dişin çevresinde <b>sırayla 4–6 nokta</b> tıkla; aradaki çizgi kenarı kendisi izler. Kapatmak için <b>ilk noktaya</b> tıkla ya da <b>Enter</b>. <b>Backspace</b>: son nokta · <b>Esc</b>: vazgeç</p>
+          <div class="row" id="drawBar" hidden>
+            <button id="drawUndo" class="small" style="flex:1">↶ Son nokta</button>
+            <button id="drawCancel" class="small" style="flex:1">Vazgeç</button>
+            <button id="drawDone" class="primary small" style="flex:1">Bitir</button>
+          </div>
+          <p class="hint" id="confirmInfo"></p>
+          <details id="toothAdv" class="expert-only">
+            <summary>İnce ayar</summary>
+            <div class="adv-body">
+              <label class="lbl">Derinlik
+                <select id="depthMode"><option value="global">Genel ayar</option><option value="tooth">Bu diş için ayrı</option><option value="regional">Bukkal / lingual / proksimal</option></select>
+              </label>
+              <div id="dmTooth" hidden><div class="row"><input type="range" id="tDepth" min="0.1" max="1" step="0.05" value="0.4"><span class="val" id="tDepthVal">0.40 mm</span></div></div>
+              <div id="dmRegional" hidden>
+                <span class="hint">Bukkal</span><div class="row"><input type="range" id="tBuc" min="0.1" max="1" step="0.05" value="0.5"><span class="val" id="tBucVal">0.50 mm</span></div>
+                <span class="hint">Lingual</span><div class="row"><input type="range" id="tLing" min="0.1" max="1" step="0.05" value="0.4"><span class="val" id="tLingVal">0.40 mm</span></div>
+                <span class="hint">Proksimal</span><div class="row"><input type="range" id="tProx" min="0.1" max="1" step="0.05" value="0.3"><span class="val" id="tProxVal">0.30 mm</span></div>
+              </div>
+              <span class="hint">Giriş ekseni (turuncu ok) · bukkal–lingual</span><div class="row"><input type="range" id="tiltBL" min="-20" max="20" step="1" value="0"><span class="val" id="tiltBLVal">0°</span></div>
+              <span class="hint">mezyal–distal</span><div class="row"><input type="range" id="tiltMD" min="-20" max="20" step="1" value="0"><span class="val" id="tiltMDVal">0°</span></div>
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <!-- 3 · Biçim ve derinlik -->
+      <section data-panel="3" hidden>
+        <div class="ptitle">Kole nasıl açılsın?</div>
+        <p class="psub">Marjin çizgisi köke doğru indirilir; diş duvarı dişin eğimini izler, dişeti hafif bir eğimle bağlanır. Tarama tek parça kalır.</p>
+        <div class="profiles">
+          <button class="prof on wide" data-profile="exocad">
+            <svg viewBox="0 0 120 46"><path d="M18 2 Q16 20 20 26 L21 38 Q24 41 27 37 Q29 30 34 29 L120 28 V46 H0 V28 H14Z" fill="var(--pink)" opacity=".85"/><path d="M18 2 Q16 20 20 26 L21 38" fill="none" stroke="var(--accent)" stroke-width="2"/><path d="M21 38 Q24 41 27 37 Q29 30 34 29 L120 28" fill="none" stroke="var(--text)" stroke-width="1.2" opacity=".5"/><path d="M8 2 H18 Q16 20 20 26 L21 38 H8Z" fill="var(--muted)" opacity=".5"/></svg>
+            <b>Exocad gibi (önerilen)</b><small>Marjinin hemen altında 0.6 mm derin, dibi yuvarlak dar oluk; dişeti 0.4 mm içinde yumuşakça eski yerine döner. Senin Exocad kolelerine en yakın sonuç.</small>
+          </button>
+          <button class="prof" data-profile="ince">
+            <svg viewBox="0 0 120 46"><path d="M18 2 Q16 20 20 26 L22 36 Q40 36 60 30 L120 28 V46 H0 V28 H14Z" fill="var(--pink)" opacity=".85"/><path d="M18 2 Q16 20 20 26 L22 36" fill="none" stroke="var(--accent)" stroke-width="2"/><path d="M22 36 Q40 36 60 30 L120 28" fill="none" stroke="var(--text)" stroke-width="1.2" opacity=".5"/><path d="M8 2 H18 Q16 20 20 26 L22 36 H8Z" fill="var(--muted)" opacity=".5"/></svg>
+            <b>Kısa geçiş</b><small>Marjin 0.2 mm iner, dişeti 0.8 mm içinde bağlanır.</small>
+          </button>
+          <button class="prof" data-profile="normal">
+            <svg viewBox="0 0 120 46"><path d="M18 2 Q16 20 20 26 L22 36 Q55 36 85 30 L120 28 V46 H0 V28 H14Z" fill="var(--pink)" opacity=".85"/><path d="M18 2 Q16 20 20 26 L22 36" fill="none" stroke="var(--accent)" stroke-width="2"/><path d="M22 36 Q55 36 85 30 L120 28" fill="none" stroke="var(--text)" stroke-width="1.2" opacity=".5"/><path d="M8 2 H18 Q16 20 20 26 L22 36 H8Z" fill="var(--muted)" opacity=".5"/></svg>
+            <b>Geniş geçiş</b><small>Marjin 0.2 mm iner, dişeti 1.4 mm içinde geniş bir eğimle yumuşakça bağlanır.</small>
+          </button>
+        </div>
+        <div class="card">
+          <div class="card-head"><h4>Marjin ne kadar insin?</h4><span class="val" id="depthVal">0.20 mm</span></div>
+          <div class="depth-seg" id="depthSeg">
+            <button data-d="0.1">0.1</button><button data-d="0.2" class="active">0.2</button><button data-d="0.3">0.3</button><button data-d="0.4">0.4</button><button data-d="0.5">0.5</button>
+            <button data-d="0.6">0.6</button><button data-d="0.7">0.7</button><button data-d="0.8">0.8</button><button data-d="0.9">0.9</button><button data-d="1">1.0</button>
+          </div>
+          <input type="range" id="depth" min="0.1" max="1" step="0.05" value="0.2" class="expert-only">
+        </div>
+        <div class="card">
+          <label class="tog"><div><b>Ekstra pürüzsüz</b><small>Oluğun dişetine geçişini daha da yumuşatır.</small></div><span class="switch"><input type="checkbox" id="smoothX" checked><span></span></span></label>
+          <label class="tog"><div><b>Kanlı tarama</b><small>Kan lekelerini dişeti sanma (marjin yeniden hesaplanır).</small></div><span class="switch"><input type="checkbox" id="bloody"><span></span></span></label>
+        </div>
+        <p class="hint" id="autoInfo">Genişlik, duvar ve eksen her diş için otomatik ayarlanır.</p>
+        <button id="marginCheck" class="small">✋ Marjini kontrol et / düzelt</button>
+        <div class="card expert-only">
+          <h4>Uzman ayarları</h4>
+          <label class="lbl">Kole tipi
+            <select id="style"><option value="indir">Marjini indir (önerilen)</option><option value="oluk">Oluk (taban + rampa, eski yöntem)</option></select>
+          </label>
+          <label class="check"><input type="checkbox" id="autoWidth" checked> Geçiş genişliği otomatik (biçime göre)</label>
+          <div id="widthRow" hidden><span class="hint">Geçiş genişliği (marjinden dişetine)</span><div class="row"><input type="range" id="width" min="0.3" max="2" step="0.05" value="0.4"><span class="val" id="widthVal">0.40 mm</span></div></div>
+          <label class="lbl">Duvar
+            <select id="wall"><option value="dik">Dik (giriş ekseni boyunca)</option><option value="emergence">Dişin eğimini devam ettir</option><option value="egimli">Açılı (dışa doğru)</option></select>
+          </label>
+          <div id="wallAngleRow" hidden><span class="hint">Duvar açısı</span><div class="row"><input type="range" id="wallAngle" min="0" max="25" step="1" value="10"><span class="val" id="wallAngleVal">10°</span></div></div>
+          <span class="hint">Taban genişliği</span><div class="row"><input type="range" id="floorW" min="0.1" max="0.5" step="0.05" value="0.3"><span class="val" id="floorWVal">0.30 mm</span></div>
+          <label class="check"><input type="checkbox" id="showMargin" checked> Seçilmemiş dişlerin tahminlerini göster</label>
+          <label class="check"><input type="checkbox" id="showCollar"> Koleyi mavi göster (dosyaya renk olarak gitmez)</label>
+        </div>
+      </section>
+
+      <!-- 4 · Kontrol ve kayıt -->
+      <section data-panel="4" hidden>
+        <div class="ptitle">Kontrol ve kayıt</div>
+        <p class="psub">Sonucu orijinalle karşılaştır, sonra istediğin biçimde kaydet.</p>
+        <div class="card">
+          <h4>Karşılaştır</h4>
+          <div class="seg" id="compare">
+            <button data-cmp="result" class="active">Koleli</button>
+            <button data-cmp="original">Orijinal</button>
+            <button data-cmp="diff">Fark</button>
+          </div>
+          <p class="hint" id="diffInfo" hidden></p>
+          <h4 style="margin-top:10px">Görünüm</h4>
+          <div class="seg" id="look">
+            <button data-look="model" class="active" title="Exocad'deki gibi tek renk alçı model: kole hattı net görünür">Model</button>
+            <button data-look="renk" title="Taramanın kendi renkleri">Renkli tarama</button>
+          </div>
+          <p class="hint">Görünüm yalnızca ekranı değiştirir; indirilen dosya taramanın renkleriyle kaydedilir.</p>
+        </div>
+        <div class="card" id="summary"></div>
+        <div class="card">
+          <h4>Kaydet</h4>
+          <div class="row">
+            <select id="format" style="flex:1"><option value="stl">STL</option><option value="ply">PLY (renkli)</option><option value="obj">OBJ</option></select>
+            <button class="primary" id="export" disabled style="flex:1.3">⬇ İndir</button>
+          </div>
+          <p class="hint">Dosyan bu bilgisayardan çıkmaz. Kullanmadan önce sonucu kontrol et.</p>
+        </div>
+      </section>
+    </aside>
+  </div>
+
+  <footer class="bottombar">
+    <button id="newCase" class="ghost">＋ Yeni vaka</button>
+    <div class="stat"><div id="status">Taramayı yükleyerek başla.</div><div class="bar" id="progress"><i></i></div></div>
+    <button id="prevBtn" class="ghost" hidden>← Geri</button>
+    <button id="nextBtn" class="go">⇪ Dosya seç</button>
+  </footer>
+  <script type="module" src="app.js"></script>
+  <script type="module" src="ui.js"></script>
+</body>
+</html>

@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>STL Temizleme</title>
+  <style>
+    :root {
+      --bg: #0f1115; --panel: #171a21; --surface: #1f232c; --surface-2: #272c37; --line: #2e3440;
+      --text: #e6e8ec; --muted: #9097a3; --accent: #4f8cff; --accent-soft: rgba(79, 140, 255, .16);
+      --ok: #3ecf8e; --warn: #f0b429; --warn-text: #e8c46a; --warn-soft: rgba(232, 196, 106, .10);
+    }
+    /* Marjin & Kole içindeki "STL Tamir" sekmesinde açık tema */
+    [data-theme="light"] {
+      --bg: #e6ebf2; --panel: #f7f9fc; --surface: #ffffff; --surface-2: #eef3fa; --line: #d8e0eb;
+      --text: #162033; --muted: #5d6b82; --accent: #2f7cf6; --accent-soft: rgba(47,124,246,.10);
+      --warn-text: #8a5a00; --warn-soft: rgba(240,180,41,.14);
+    }
+    [data-theme="light"] { color-scheme: light; }
+    [data-theme="light"] #status, [data-theme="light"] #views, [data-theme="light"] #help { background: rgba(255,255,255,.94) !important; box-shadow: 0 4px 16px rgba(30,45,70,.12) !important; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { color-scheme: dark; }
+    body { font-family: system-ui, "Segoe UI", sans-serif; display: flex; height: 100vh; color: var(--text); background: var(--bg); }
+    aside { width: 320px; flex-shrink: 0; background: var(--panel); border-right: 1px solid var(--line); padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 18px; }
+    aside::-webkit-scrollbar { width: 8px; }
+    aside::-webkit-scrollbar-thumb { background: var(--line); border-radius: 4px; }
+    h1 { font-size: 1.15rem; }
+    h2 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: 8px; }
+    .box { display: flex; flex-direction: column; gap: 8px; }
+    button, .file { font: inherit; font-size: .92rem; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--text); cursor: pointer; text-align: center; transition: background .15s, border-color .15s; }
+    button:hover, .file:hover { background: var(--surface-2); border-color: #3d4452; }
+    button.primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+    button.primary:hover { background: #6a9dff; border-color: #6a9dff; }
+    button:disabled, button.primary:disabled { opacity: .4; cursor: not-allowed; background: var(--surface); border-color: var(--line); color: var(--muted); }
+    .file input { display: none; }
+    .row { display: flex; gap: 8px; align-items: center; }
+    select { font: inherit; padding: 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--text); flex: 1; }
+    input[type=range] { width: 100%; accent-color: var(--accent); }
+    input[type=checkbox] { accent-color: var(--accent); }
+    label.check { display: flex; gap: 8px; align-items: flex-start; font-size: .88rem; line-height: 1.35; cursor: pointer; }
+    label.check input { margin-top: 3px; }
+    label.check small { display: block; color: var(--muted); font-size: .78rem; }
+    .val { font-variant-numeric: tabular-nums; font-weight: 600; min-width: 64px; text-align: right; }
+    .hint { font-size: .85rem; color: var(--muted); line-height: 1.45; }
+    .legend { display: flex; flex-direction: column; gap: 4px; font-size: .82rem; color: var(--muted); }
+    .lg { display: inline-block; width: 14px; height: 4px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+    .stats { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; font-size: .85rem; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+    .stats:empty { display: none; }
+    .stats span:nth-child(even) { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .stats .good { color: var(--ok); }
+    .warn { font-size: .78rem; color: var(--warn-text); background: var(--warn-soft); border: 1px solid rgba(232, 196, 106, .25); padding: 10px; border-radius: 8px; line-height: 1.4; }
+    main { flex: 1; position: relative; }
+    #status { position: absolute; left: 16px; bottom: 16px; background: rgba(23, 26, 33, .92); border: 1px solid var(--line); color: var(--text); padding: 8px 12px; border-radius: 8px; font-size: .85rem; pointer-events: none; }
+    #views { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 4px; background: rgba(23, 26, 33, .92); border: 1px solid var(--line); padding: 4px; border-radius: 10px; box-shadow: 0 4px 16px rgba(0,0,0,.35); }
+    #views button { padding: 6px 12px; font-size: .85rem; border: none; background: transparent; color: var(--muted); }
+    #views button:hover { background: var(--accent-soft); color: var(--accent); }
+    #help { position: absolute; right: 16px; bottom: 16px; font-size: .75rem; color: var(--muted); background: rgba(23, 26, 33, .85); padding: 6px 10px; border-radius: 8px; pointer-events: none; }
+    #drop { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(79, 140, 255, .12); border: 3px dashed var(--accent); font-size: 1.2rem; color: var(--accent); pointer-events: none; }
+    canvas { display: block; }
+  </style>
+  <script type="importmap">
+    { "imports": {
+      "three": "./lib/three/build/three.module.js",
+      "three/addons/": "./lib/three/examples/jsm/"
+    } }
+  </script>
+</head>
+<body>
+  <aside>
+    <h1>🧹 STL Temizleme</h1>
+
+    <div class="box">
+      <h2>1 · Model</h2>
+      <label class="file">Model aç (STL, PLY, OBJ, 3MF)<input type="file" id="file" accept=".stl,.ply,.obj,.3mf"></label>
+      <button id="sample">Örnek bozuk model</button>
+      <p class="hint" id="modelInfo">Dosyayı ekrana sürükleyip bırakabilirsin.</p>
+    </div>
+
+    <div class="box">
+      <h2>2 · Delikler</h2>
+      <div class="legend">
+        <span><span class="lg" style="background:#3ecf8e"></span>Doldurulacak</span>
+        <span><span class="lg" style="background:#f0b429"></span>Sınırdan büyük, dokunulmayacak</span>
+        <span><span class="lg" style="background:#7a8190"></span>Taramanın dış kenarı (asla kapatılmaz)</span>
+      </div>
+      <h2 style="margin-top:6px">En büyük delik çevresi</h2>
+      <div class="row"><input type="range" id="maxPerim" min="1" max="80" step="1" value="25"><span class="val" id="maxPerimVal">25 mm</span></div>
+      <p class="hint" id="holeInfo"></p>
+    </div>
+
+    <div class="box">
+      <h2>3 · Diğer düzeltmeler</h2>
+      <label class="check"><input type="checkbox" id="optFrag" checked><span>Kopuk küçük parçaları sil<small>Havada kalan tarama artıkları (dil, yanak, tükürük)</small></span></label>
+      <label class="check"><input type="checkbox" id="optOrient" checked><span>Ters dönmüş üçgenleri düzelt<small>Yüzey normallerini tutarlı yapar</small></span></label>
+      <label class="check"><input type="checkbox" id="optNM" checked><span>Hatalı kenarları düzelt<small>Üç ve daha fazla üçgenin paylaştığı kenarlar</small></span></label>
+      <p class="hint">Çift noktalar ve bozuk/yinelenen üçgenler her zaman temizlenir.</p>
+    </div>
+
+    <div class="box">
+      <h2>4 · Onar</h2>
+      <div class="row">
+        <button class="primary" id="repair" disabled style="flex:2">Onar</button>
+        <button id="undo" disabled style="flex:1">Orijinale dön</button>
+      </div>
+      <div class="stats" id="stats"></div>
+    </div>
+
+    <div class="box">
+      <h2>5 · Kaydet</h2>
+      <div class="row">
+        <select id="format">
+          <option value="stl">STL</option>
+          <option value="ply">PLY (renk korunur)</option>
+          <option value="obj">OBJ</option>
+        </select>
+        <button class="primary" id="export" disabled>İndir</button>
+      </div>
+    </div>
+
+    <p class="warn">Orijinal yüzeydeki hiçbir nokta yerinden oynatılmaz; sadece hatalı üçgenler silinir ve deliklere yeni yüzey eklenir. Yine de sonucu kontrol et. Dosyan hiçbir yere yüklenmez.</p>
+  </aside>
+  <main id="view">
+    <div id="views">
+      <button data-view="top">Oklüzal</button>
+      <button data-view="front">Ön</button>
+      <button data-view="back">Arka</button>
+      <button data-view="left">Sol</button>
+      <button data-view="right">Sağ</button>
+      <button data-view="bottom">Alt</button>
+    </div>
+    <div id="help">Sol sürükle: döndür · Sağ sürükle: kaydır · Tekerlek: yakınlaştır · Çift tık: o noktayı merkeze al</div>
+    <div id="status">Bir model aç ya da örnek bozuk modeli yükle.</div>
+    <div id="drop">Model dosyasını bırak</div>
+  </main>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

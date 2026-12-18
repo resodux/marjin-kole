@@ -1344,7 +1344,7 @@ export function buildCollars(pos, col, index, teeth, widthGlobal, { minWidth = 0
           rbA[k] = Math.max(0.08, Math.min(t.corner ?? 0.3, 0.5 * Math.max(0.16, oDr[k])));
         }
         fillGaps(sl, slZ);
-        for (let k = 0; k < n; k++) sl[k] = Math.max(-0.3, Math.min(1.5, Number.isFinite(sl[k]) ? sl[k] : (M.slope ? M.slope[k] : 0)));
+        for (let k = 0; k < n; k++) sl[k] = Math.max(-0.3, Math.min(t.slopeMax ?? 0.6, Number.isFinite(sl[k]) ? sl[k] : (M.slope ? M.slope[k] : 0)));
         const slS = smooth(smooth(sl, 6), 6), rbS = smooth(smooth(rbA, 6), 6);
         const bez = (k, u) => {
           const dep = depthK[k], rb = rbS[k], s0 = slS[k];

@@ -55,7 +55,7 @@ const state = {
   mesh: null, orig: null, index: null, name: 'model', hasColor: false,
   frame: null, center: null, radius: 1,
   cands: [],            // { seed, axis, margin, selected, refined, tube }
-  busy: false, look: 'renk', depth: 0.6, width: 0.4, gumProfile: 'yuvarlak', style: 'indir', // varsayılan biçim "Exocad gibi" (ui.js PROFILES)
+  busy: false, look: 'renk', depth: 0.75, width: 0.5, gumProfile: 'yuvarlak', style: 'indir', // varsayılan biçim "Exocad gibi" (ui.js PROFILES)
 };
 // Öğrenen marjin modeli (yalnızca bu klasörden; yüklenemezse program kural tabanlı çalışır)
 state.model = null;

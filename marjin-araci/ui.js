@@ -42,7 +42,7 @@ const PROFILES = {
   // Kullanıcının Exocad'de açtığı kolelere en yakın (2026-11-29, tools/kole-esle.js + kole-karsilastir.js): marjinin hemen
   // altında dar ve derin yuvarlak oluk; 11 vaka 51 dişte uzaklık ortancası 0.16 → 0.12 mm, Exocad marjiniyle 0.12 → 0.06 mm
   // gum 'yuvarlak' (2026-11-30): dar ama dibi yuvarlak oluk; 11 vaka 51 dişte uzaklık ortancası 0.123 → 0.116 mm
-  exocad: { label: 'Exocad gibi', width: 0.5, floorW: 0.3, depth: 0.75, gum: 'yuvarlak' },
+  exocad: { label: 'Exocad gibi', width: 0.7, floorW: 0.3, depth: 0.75, gum: 'yuvarlak' },
   ince: { label: 'Kısa geçiş', width: 0.8, floorW: 0.2, depth: 0.2, gum: 'yumusak' },
   normal: { label: 'Geniş geçiş', width: 1.4, floorW: 0.3, depth: 0.2, gum: 'yumusak' },
 };

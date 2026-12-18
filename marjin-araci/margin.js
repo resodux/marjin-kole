@@ -1319,6 +1319,7 @@ export function buildCollars(pos, col, index, teeth, widthGlobal, { minWidth = 0
       };
       const upI = () => [sgn * M.a.x, sgn * M.a.y, sgn * M.a.z];
       const keepLen = keep.length;
+      let chainIds = [];
       if (t.gumProfile === 'yuvarlak') {
         // Yuvarlak oluk (2026-11-30, kullanıcının Exocad koleleri: dibi yuvarlak, dişetine yumuşak bağlanan oluk): marjinden
         // çeyrek elipsle dibe iner (marjinde dik, dipte yatay; dişin eğimi kadar dışa), dipten dişetine smoothstep rampa
@@ -1341,10 +1342,10 @@ export function buildCollars(pos, col, index, teeth, widthGlobal, { minWidth = 0
         }
         for (let k = 0; k < n; k++) {
           if (slC[k]) sl[k] /= slC[k];
-          rbA[k] = Math.max(0.08, Math.min(t.corner ?? 0.3, 0.5 * Math.max(0.16, oDr[k])));
+          rbA[k] = Math.max(0.08, Math.min(t.corner ?? 0.4, 0.5 * Math.max(0.16, oDr[k])));
         }
         fillGaps(sl, slZ);
-        for (let k = 0; k < n; k++) sl[k] = Math.max(-0.3, Math.min(t.slopeMax ?? 0.6, Number.isFinite(sl[k]) ? sl[k] : (M.slope ? M.slope[k] : 0)));
+        for (let k = 0; k < n; k++) sl[k] = Math.max(-0.3, Math.min(t.slopeMax ?? 2.5, Number.isFinite(sl[k]) ? sl[k] : (M.slope ? M.slope[k] : 0)));
         const slS = smooth(smooth(sl, 6), 6), rbS = smooth(smooth(rbA, 6), 6);
         const bez = (k, u) => {
           const dep = depthK[k], rb = rbS[k], s0 = slS[k];
@@ -1363,6 +1364,7 @@ export function buildCollars(pos, col, index, teeth, widthGlobal, { minWidth = 0
         const chain = specs.map((q) => ({ R: ring((k, d) => { const [dr, dz] = q.f(k); return at(k, d, dr, dz); }, gumCol), steep: q.steep }));
         if (!R0 || chain.some((c) => !c.R)) { F = Fall; P.length = base * 3; if (C) C.length = base * 3; report.failed++; report.failedIdx.push(ti); break tooth; }
         zipLoops(inner.L, R0, keep, P, radialI); // diş yüzeyi → marjin
+        chainIds = chain.map((c) => c.R.ids);
         let prev = R0;
         for (const c of chain) { zipLoops(prev, c.R, keep, P, c.steep ? radialI : upI); prev = c.R; }
         zipLoops(prev, outer.L, keep, P, upI); // dişetine dikiş
@@ -1429,6 +1431,35 @@ export function buildCollars(pos, col, index, teeth, widthGlobal, { minWidth = 0
           for (const [x, dx, dy, dz] of upd) { P[x * 3] += f * dx; P[x * 3 + 1] += f * dy; P[x * 3 + 2] += f * dz; }
         };
         for (let it = 0; it < taubin; it++) { step(0.5); step(-0.53); }
+        // Marjin kenarÄ±nÄ± yuvarla: omuzdan kole duvarÄ±na keskin kÄ±rÄ±lma kalmasÄ±n. Marjin halkasÄ± en Ã§ok edgeMove mm,
+        // kole yÃ¼zeyi en Ã§ok 0.12 mm oynar; taramanÄ±n diÅŸ kÃ¶ÅŸeleri sabit.
+        const edgeIts = t.edgeRound ?? (t.gumProfile === 'yuvarlak' ? 15 : 0), edgeMove = t.edgeMove ?? 0.07;
+        if (edgeIts > 0) {
+          const near = new Set(R0.ids);
+          for (const c of chainIds.slice(0, t.edgeRings ?? 6)) for (const x of c) near.add(x);
+          const nb2 = new Map();
+          for (let q2 = 0; q2 < keep.length; q2 += 3) for (let e = 0; e < 3; e++) {
+            const x = keep[q2 + e], y = keep[q2 + (e + 1) % 3];
+            if (near.has(x)) (nb2.get(x) || nb2.set(x, new Set()).get(x)).add(y);
+            if (near.has(y)) (nb2.get(y) || nb2.set(y, new Set()).get(y)).add(x);
+          }
+          const P00 = new Map([...near].map((x) => [x, [P[x * 3], P[x * 3 + 1], P[x * 3 + 2]]]));
+          for (let it = 0; it < edgeIts; it++) {
+            const upd = [];
+            for (const [x, s] of nb2) {
+              // UzaklÄ±kla ters aÄŸÄ±rlÄ±k: halkalar farklÄ± aralÄ±kta, eÅŸit aÄŸÄ±rlÄ±k kÃ¶ÅŸeleri seyrek tarafa kaydÄ±rÄ±r
+              let sx = 0, sy = 0, sz = 0, sw = 0;
+              for (const y of s) { const dx = P[y * 3] - P[x * 3], dy = P[y * 3 + 1] - P[x * 3 + 1], dz = P[y * 3 + 2] - P[x * 3 + 2], w = 1 / (Math.hypot(dx, dy, dz) + 0.02); sx += w * dx; sy += w * dy; sz += w * dz; sw += w; }
+              upd.push([x, sx / sw, sy / sw, sz / sw]);
+            }
+            for (const [x, dx, dy, dz] of upd) {
+              const o = P00.get(x), lim = fixed.has(x) ? edgeMove : 0.12;
+              let ex = P[x * 3] + 0.5 * dx - o[0], ey = P[x * 3 + 1] + 0.5 * dy - o[1], ez = P[x * 3 + 2] + 0.5 * dz - o[2];
+              const L = Math.hypot(ex, ey, ez); if (L > lim) { ex *= lim / L; ey *= lim / L; ez *= lim / L; }
+              P[x * 3] = o[0] + ex; P[x * 3 + 1] = o[1] + ey; P[x * 3 + 2] = o[2] + ez;
+            }
+          }
+        }
       }
       commit(keep, keepLen);
       report.ok++;
